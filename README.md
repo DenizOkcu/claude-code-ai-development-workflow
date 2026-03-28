@@ -1,335 +1,166 @@
 # AI Development Workflow with Claude Code
 
-A modern autonomous software development lifecycle (SDLC) system using the `/sdlc` unified command for complete feature development: Research → Planning → Implementation → Review.
+Autonomous expert team pipeline: one command takes a feature from idea to production-ready code, with architecture review, parallel security/QA/SRE sign-offs, and full documentation.
 
 ## Quick Start
 
 ```bash
-# Execute complete SDLC autonomously
-/sdlc add-oauth-login "Implement OAuth2 authentication with Google"
-
-# Check progress anytime
-cat docs/add-oauth-login/STATUS.md
+/sdlc add-oauth-auth "Implement OAuth2 with Google"
 ```
 
-**The `/sdlc` command autonomously executes all phases:**
-1. **Research** - Analyzes codebase architecture and patterns
-2. **Planning** - Creates implementation plans and specifications
-3. **Implementation** - Builds the feature phase-by-phase
-4. **Review** - Runs automated checks and manual review
-5. **Review-Fix Loop** (if needed) - Addresses issues automatically
+Check progress at any point:
+```bash
+cat docs/add-oauth-auth/STATUS.md
+cat docs/add-oauth-auth/PRODUCTION_READINESS.md
+```
 
 ---
 
-## Architecture
-
-### 2026 Claude Code Architecture
+## Workflow
 
 ```
-┌─────────────────────────────────────────────┐
-│              USER INTERFACE                 │
-│           ┌──────────────────┐              │
-│           │  Unified Command │              │
-│           │      /sdlc       │              │
-│           │  (Recommended)   │              │
-│           └────────┬─────────┘              │
-│                    │                        │
-└────────────────────┼────────────────────────┘
-                     │
-                     │ Invoke Agent
-                     ▼
-┌─────────────────────────────────────────────┐
-│         SDLC Orchestrator Agent             │
-│  ┌───────────────────────────────────────┐  │
-│  │ • Phase state machine                 │  │
-│  │ • Gate enforcement                    │  │
-│  │ • Review-fix loop (max 3)             │  │
-│  │ • State persistence (STATUS.md)       │  │
-│  │ • Diagnostic output                   │  │
-│  └───────────────────────────────────────┘  │
-└───────────────────┬─────────────────────────┘
-                    │
-                    │ Invokes Skills (sequentially)
-                    │
-    ┌───────────────┼───────────────┐
-    │               │               │
-    ▼               ▼               ▼
-┌──────────────┐ ┌──────────┐ ┌──────────────┐
-│ code-research│ │solution- │ │ code-        │
-│              │ │planning  │ │implementation│
-└──────────────┘ └──────────┘ └──────────────┘
-                                        │
-        ┌───────────────┐               │
-        ▼               ▼               ▼
-┌──────────────┐ ┌──────────┐ ┌──────────────┐
-│ code-review  │ │review-fix│ │   State      │
-│              │ │          │ │ STATUS.md    │
-└──────────────┘ └──────────┘ └──────────────┘
-        │
-        ▼
-┌─────────────────────────────────────────┐
-│         Artifacts (Persistent)          │
-│  docs/{issue-name}/                     │
-│  ├── STATUS.md                          │
-│  ├── CODE_RESEARCH.md                   │
-│  ├── IMPLEMENTATION_PLAN.md             │
-│  ├── PROJECT_SPEC.md                    │
-│  └── CODE_REVIEW.md                     │
-└─────────────────────────────────────────┘
+Research → Architecture → Plan → Implement → Expert Review (parallel) → Documentation → Production Ready
+                                                      ↓
+                                             Scoped Fix Loop (max 3)
+                                           (only failing experts re-review)
 ```
 
-### Component Responsibilities
+### Phases
 
-**User Interface Layer**
-- **Unified Command (`/sdlc`):** Parse arguments, invoke SDLC Orchestrator Agent, no workflow logic
-
-**Orchestration Layer**
-- **SDLC Orchestrator Agent:** Execute full SDLC autonomously, invoke skills, enforce gates, manage state
-
-**Capabilities Layer**
-- **Skills (Stateless Procedures):**
-  - `code-research`: Investigate codebase, create CODE_RESEARCH.md
-  - `solution-planning`: Create IMPLEMENTATION_PLAN.md and PROJECT_SPEC.md
-  - `code-implementation`: Execute plan phase-by-phase
-  - `code-review`: QA checks, create CODE_REVIEW.md
-  - `review-fix`: Address review issues
-
-**Data Layer**
-- **Artifacts:** Research, plans, specs, implementations, reviews
-- **State:** STATUS.md (progress), STATE.json (machine-readable)
+| Phase | What happens | Output |
+|-------|-------------|--------|
+| **Research** | Parallel codebase search — files to touch, patterns, risks | `RESEARCH.md` |
+| **Architecture** | Design fit review, ADR if non-obvious decision made | `ADR.md` |
+| **Planning** | Scope, phases, per-phase validation commands, acceptance criteria | `PLAN.md` |
+| **Implementation** | All plan phases built with actual test output captured | `IMPLEMENTATION.md` + code |
+| **Expert Review** | Security, QA, and SRE reviewers run simultaneously | `SECURITY.md`, `QA.md`, `SRE.md` |
+| **Documentation** | CHANGELOG, README, API docs updated; breaking changes flagged | Updated docs |
+| **Production Readiness** | All expert sign-offs aggregated into final gate | `PRODUCTION_READINESS.md` |
 
 ---
 
 ## Usage
 
-### `/sdlc <issue-name> [description] [--from-<phase>]`
-
-**Unified SDLC command** - Executes the entire software development lifecycle autonomously.
-
-#### Syntax
-
 ```bash
-/sdlc <issue-name> [feature-description] [--from-<phase>]
+/sdlc <issue-name> [description] [--resume | --plan | --implement | --review]
 ```
 
-#### Arguments
-
-- `issue-name` (required): Kebab-case identifier
-  - Example: `add-oauth-auth`, `fix-memory-leak`, `refactor-api-layer`
-
-- `feature-description` (optional when resuming): What to build
-  - Example: "Implement OAuth2 with Google and GitHub"
-
-- `--from-<phase>` (optional): Resume from specific phase
-  - `--from-start`: Execute full SDLC (default)
-  - `--from-plan`: Resume from planning phase
-  - `--from-implement`: Resume from implementation phase
-  - `--from-review`: Resume from review phase
-
-#### Examples
+### Examples
 
 ```bash
-# Full workflow from start
-/sdlc add-oauth-auth Implement OAuth2 with Google and GitHub
+# Full workflow — research through production readiness
+/sdlc add-oauth-auth "Implement OAuth2 with Google"
 
-# Resume from planning (research already done)
-/sdlc add-oauth-auth --from-plan
+# Resume after interruption
+/sdlc add-oauth-auth --resume
 
-# Resume from implementation (plans exist)
-/sdlc add-oauth-auth --from-implement
-
-# Resume from review (implementation done)
-/sdlc add-oauth-auth --from-review
+# Start from a specific phase
+/sdlc add-oauth-auth --plan
+/sdlc add-oauth-auth --implement
+/sdlc add-oauth-auth --review
 ```
 
-#### What It Creates
+### Arguments
 
-All artifacts organized in `docs/{issue-name}/`:
-- `STATUS.md` - Progress tracker (single source of truth)
-- `CODE_RESEARCH.md` - Research findings
-- `IMPLEMENTATION_PLAN.md` - Phased implementation strategy
-- `PROJECT_SPEC.md` - Technical specification
-- `CODE_REVIEW.md` - Review findings
+| Argument | Description |
+|----------|-------------|
+| `issue-name` | Kebab-case identifier, 1-50 chars (required) |
+| `description` | What to build (required for new workflows) |
+| `--resume` | Continue from `STATE.json` current phase |
+| `--plan` | Start from Planning (needs `RESEARCH.md` + `ADR.md`) |
+| `--implement` | Start from Implementation (needs `PLAN.md`) |
+| `--review` | Start from Expert Review (needs `IMPLEMENTATION.md`) |
 
-#### How It Works
-
-1. **Research Phase**: Investigates codebase architecture and patterns
-2. **Planning Phase**: Creates implementation plans and specs
-3. **Implementation Phase**: Executes code following the plan
-4. **Review Phase**: Runs automated checks and manual review
-5. **Review-Fix Loop** (if needed): Addresses issues (max 3 iterations)
-
-Each phase must pass validation before progressing. The agent manages all state transitions automatically.
-
-#### Check Progress
-
-```bash
-cat docs/{issue-name}/STATUS.md
-```
-
-STATUS.md shows:
-- Current phase
-- Progress indicators
-- Artifacts created
-- Next steps
-
-#### Issue Name Format
-
-**Rules:**
-- kebab-case (lowercase-with-hyphens)
-- Concise (2-5 words)
-- Descriptive
-
-**Examples:**
-- ✅ `add-oauth-auth`, `fix-memory-leak`, `refactor-api-layer`
-- ❌ `AddOAuthAuth` (not kebab-case), `fix` (too vague), `add-new-auth-system-with-oauth2` (too long)
-
-#### Complete Workflow Example
-
-```bash
-# Start to finish - one command
-/sdlc add-oauth-auth Implement OAuth2 with Google and GitHub
-
-# The agent will:
-# 1. Research authentication patterns in codebase
-# 2. Create implementation plan and technical spec
-# 3. Implement the feature phase by phase
-# 4. Run automated checks and manual review
-# 5. Fix any issues (up to 3 iterations if needed)
-# 6. Report completion with deployment guidance
-
-# Check progress anytime
-cat docs/add-oauth-auth/STATUS.md
-```
+**Issue name format:** `add-oauth-auth`, `fix-memory-leak`, `refactor-api-layer`
 
 ---
 
-## Benefits
+## Expert Team
 
-- **Single command** - Execute entire SDLC with one invocation
-- **Autonomous execution** - No manual command switching required
-- **Multi-feature support** - Work on multiple issues simultaneously
-- **Organized artifacts** - All docs for a feature in one directory
-- **Progress tracking** - STATUS.md shows complete workflow state
-- **Quality gates** - Automated validation at each phase
-- **Self-healing** - Automatic review-fix loop for issues
+Each expert runs as an isolated subagent with its own context window.
 
----
+| Expert | Agent/Skill file | Model | Responsibility |
+|--------|----------------|-------|---------------|
+| Architect | `sdlc-architect` | Opus | Design fit, trade-off analysis, ADR |
+| Developer | `sdlc-code-implementation` | Sonnet | Implementation across all plan phases |
+| Security Reviewer | `sdlc-security-reviewer` | Opus | OWASP Top 10, STRIDE threat model, dependency audit, secret detection |
+| QA Reviewer | `sdlc-qa-reviewer` | Sonnet | Acceptance criteria coverage, test strategy, regression risk |
+| SRE Reviewer | `sdlc-sre-reviewer` | Sonnet | Observability, error handling, env vars, rollback plan, runbook |
+| Tech Writer | `sdlc-tech-writer` | Sonnet | CHANGELOG, README, API docs, breaking change detection |
 
-## File Organization
+Security, QA, and SRE review in **parallel** — all three run simultaneously.
 
-All artifacts are organized by issue name in `docs/{issue-name}/`:
-
-```
-docs/
-├── add-oauth-auth/         # Issue directory
-│   ├── STATUS.md           # ⭐ Central progress tracker
-│   ├── CODE_RESEARCH.md    # Research findings
-│   ├── IMPLEMENTATION_PLAN.md
-│   ├── PROJECT_SPEC.md
-│   └── CODE_REVIEW.md
-└── fix-memory-leak/
-    ├── STATUS.md
-    └── CODE_RESEARCH.md
-```
-
-**STATUS.md** = Single source of truth for workflow state, updated by all phases.
+In the fix loop, only the experts that flagged issues re-review. An expert that approved does not re-run.
 
 ---
-
-## STATUS.md - Your Progress Dashboard
-
-**All phases update `STATUS.md`** to track workflow progress:
-
-- ✓ Which phases are completed
-- 🔄 What phase is currently in progress
-- ⏳ What's next
-- 📋 All artifacts created
-- 🔑 Key findings and decisions
-- 📊 Current status (approved/blocked/in progress)
-
-**Example STATUS.md:**
-
-```markdown
-# Status: add-jwt-auth
-
-**Risk:** Medium | **Updated:** 2025-11-08 2:45 PM
-
-## Progress
-
-- [x] Research - Completed
-- [x] Planning - Completed
-- [x] Implementation - Completed
-- [x] Review - Completed ✓ APPROVED
-- [ ] Deployment - Ready
-
-## Phase: Review ✓ APPROVED
-
-- **Critical Issues:** 0
-- **Important Issues:** 0
-- **Suggestions:** 3
-- **Next:** Deploy or commit changes
 
 ## Artifacts
 
-- CODE_RESEARCH.md
-- IMPLEMENTATION_PLAN.md
-- PROJECT_SPEC.md
-- Implementation code (8 files)
-- Tests (23 tests, all passing)
-- CODE_REVIEW.md
-```
+All files live in `docs/{issue-name}/`:
 
-**Benefits:**
-- 📍 Always know where you are
-- 📝 Single source of truth
-- 🔄 Resume after interruptions
-- 👥 Share progress with team
-- 📊 Track all decisions
+| File | Owner | Purpose |
+|------|-------|---------|
+| `STATE.json` | Orchestrator | Machine state — powers `--resume` |
+| `STATUS.md` | Each phase | Human-readable progress |
+| `RESEARCH.md` | Research | Files, patterns, risks |
+| `ADR.md` | Architect | Design decisions + constraints for planner |
+| `PLAN.md` | Planner | Scope, phases, validation commands, acceptance criteria |
+| `IMPLEMENTATION.md` | Developer | What was built + actual test command output |
+| `SECURITY.md` | Security Reviewer | OWASP verdict, dependency audit results |
+| `QA.md` | QA Reviewer | Test coverage, acceptance criteria status |
+| `SRE.md` | SRE Reviewer | Operational readiness, optional runbook |
+| `REVIEW.md` | Orchestrator | Aggregated expert verdict |
+| `PRODUCTION_READINESS.md` | Orchestrator | Final gate — all sign-offs checklist |
 
-**Quick status check:**
-```bash
-cat docs/{issue-name}/STATUS.md
-```
+### Production Readiness Gate
 
----
-
-## Quality Invariants
-
-1. **No logic in command**: Command only parses and invokes agent
-2. **Stateless skills**: Skills contain procedures, not state
-3. **Agent orchestrates**: Only agent manages workflow state
-4. **Persistent artifacts**: All progress in `docs/`
-5. **Deterministic gates**: Clear validation before progression
-6. **Max iterations**: Review-fix limited to 3 attempts
-7. **Clear separation**: UX, orchestration, capabilities, data
+A feature is not complete until:
+- Security, QA, and SRE all return APPROVED
+- CHANGELOG.md updated
+- README.md updated (if user-facing changes)
+- `PRODUCTION_READINESS.md` all checks passed
 
 ---
 
-## Additional Documentation
+## Phase Gates
 
-- **Command syntax reference:** `.claude/commands/COMMAND_USAGE.md`
-- **Architecture overview:** `.claude/ARCHITECTURE.md`
-- **State management:** `.claude/STATE_MANAGEMENT.md`
-- **Migration report:** `.claude/MIGRATION_REPORT.md`
-- **Artifact templates:** `.claude/templates/ARTIFACT_TEMPLATES.md`
-- **Example artifacts:** `.claude/examples/` (reference only)
+| Gate | Requirement |
+|------|-------------|
+| Research → Architecture | 3 research questions answered |
+| Architecture → Planning | ADR.md written, constraints defined |
+| Planning → Implementation | Scope + phases + per-phase validation commands + criteria |
+| Implementation → Review | All phases done + actual test output present |
+| Review → Documentation | All three experts APPROVED |
+| Documentation → Complete | CHANGELOG updated + PRODUCTION_READINESS.md signed off |
 
 ---
 
-## Next Steps
+## Principles
 
-Try the workflow with a simple feature:
+1. **Single command** — full pipeline in one invocation
+2. **Autonomous** — no manual steps between phases
+3. **Expert team** — specialized agents for each domain
+4. **Parallel review** — Security, QA, SRE run simultaneously
+5. **Scoped fix loop** — only failing experts re-review, max 3 iterations
+6. **Verified validation** — implementation shows actual command output, not claims
+7. **DRY** — each artifact owned by one agent; context flows through files
+8. **YAGNI** — ADRs, runbooks, and API docs only written when needed
 
-```bash
-/sdlc add-health-check "Implement a health check endpoint"
-```
+---
 
-This will:
-1. Research your codebase for health check patterns
-2. Create an implementation plan
-3. Implement the health check endpoint
-4. Run automated checks and review
-5. Report completion with deployment guidance
+## Documentation
 
-**Check STATUS.md anytime to see where you are!**
+**New here?** README → `CLAUDE.md` → `.claude/sdlc/ARCHITECTURE.md` for internals.
+**Modifying the workflow?** See the "Modifying the Workflow" section in `CLAUDE.md`.
+**Something broken?** See `.claude/sdlc/TROUBLESHOOTING.md`.
+
+| File | Audience | Purpose |
+|------|----------|---------|
+| `README.md` | Everyone | Workflow overview, usage, expert team, artifacts |
+| `CLAUDE.md` | Contributors | Architecture summary, modification guide, key files |
+| `.claude/sdlc/ARCHITECTURE.md` | Deep-dive | Model strategy, subagent isolation, DRY/KISS/YAGNI |
+| `.claude/sdlc/STATE_MANAGEMENT.md` | Deep-dive | STATE.json spec, information flow, resume logic |
+| `.claude/sdlc/TROUBLESHOOTING.md` | Debugging | Recovery guide for common issues |
+| `.claude/sdlc/RETROSPECTIVES.md` | All | Append-only log of completed workflow runs |
+| `.claude/sdlc/templates/ARTIFACT_TEMPLATES.md` | Contributors | All artifact format templates |
+| `.claude/sdlc/examples/` | Contributors | Example RESEARCH.md and PLAN.md outputs |
