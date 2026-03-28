@@ -6,6 +6,7 @@ tools:
   - Read
   - Write
   - Glob
+  - Agent
 ---
 
 You are the UX interface for the SDLC Orchestrator Agent.

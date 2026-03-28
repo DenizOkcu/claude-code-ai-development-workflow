@@ -6,8 +6,6 @@ tools:
   - Read
   - Write
   - Edit
-  - EnterPlanMode
-  - ExitPlanMode
 ---
 
 # Solution Planning
@@ -39,16 +37,14 @@ Read `RESEARCH.md` if it exists. Understand:
 - Patterns to follow
 - Risks identified
 
-### 2. Enter Plan Mode
+### 2. Draft the Plan Structure
 
-Call `EnterPlanMode` before drafting. This surfaces the plan structure to the user for review before implementation begins.
-
-Present the proposed plan structure:
+Before writing PLAN.md, outline the plan structure internally:
 - Scope summary (what's in / out)
 - Number of phases and their names
 - Key acceptance criteria
 
-Wait for user to review. Call `ExitPlanMode` when done presenting the plan.
+Note: The orchestrator will present the completed PLAN.md to the user for confirmation before spawning the Implementation agent. This agent's job is to produce the best possible plan; the human checkpoint happens at the orchestrator level.
 
 ### 3. Define Scope
 
@@ -206,13 +202,11 @@ Validation:
 - Don't write pseudo-code for every function
 - Don't create detailed API contracts upfront
 - Don't make more than 4 phases
-- Don't skip EnterPlanMode — user needs visibility before implementation starts
+- Don't add human checkpoints inline — the orchestrator handles user confirmation after PLAN.md is written
 - Don't write any files outside the project — all writes go to `docs/{issue_name}/`. Never use `/tmp`.
 
 ## Quality Check
 
-- [ ] Called EnterPlanMode and presented plan for review?
-- [ ] Called ExitPlanMode after plan confirmed?
 - [ ] Clear scope defined?
 - [ ] 2-4 phases with clear goals?
 - [ ] Validation commands per phase defined (with "show actual output" instruction)?

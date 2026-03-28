@@ -63,13 +63,15 @@ Expert agentic team workflow aligned with Claude Code 2026 best practices.
 
 | Phase | Agent/Skill | Output | Gate |
 |-------|-------------|--------|------|
-| Research | `code-research` skill | `RESEARCH.md` | 3 questions answered |
+| Pre-flight | Orchestrator (inline) | — | No conflicting state, valid description |
+| Research | `code-research` skill | `RESEARCH.md` | 3 questions answered; High-risk triggers user confirmation |
 | Architecture | `architect` agent | `ADR.md` | Constraints for planner defined |
 | Planning | `solution-planning` skill | `PLAN.md` | Scope + phases + validation cmds + criteria |
+| Human Review | Orchestrator (inline) | — | User confirms plan before implementation starts |
 | Implementation | `code-implementation` skill | `IMPLEMENTATION.md` + code | All phases done + actual test output |
 | Review (parallel) | `security-reviewer` + `qa-reviewer` + `sre-reviewer` | `SECURITY.md`, `QA.md`, `SRE.md` | All three APPROVED |
 | Orchestrator merge | Orchestrator | `REVIEW.md` | Aggregated verdict |
-| Fix (scoped) | `review-fix` skill + failing experts only | Fixed code | Failing experts APPROVED |
+| Fix (scoped) | `review-fix` skill + failing experts only | Fixed code + `IMPLEMENTATION.md` update | Failing experts APPROVED |
 | Documentation | `tech-writer` agent | CHANGELOG, README, API docs | Docs updated |
 | Gate | Orchestrator | `PRODUCTION_READINESS.md` | All sign-offs + docs |
 
@@ -105,15 +107,17 @@ Each artifact is written by exactly one agent. The orchestrator reads outputs bu
 
 ---
 
-## Plan Mode Integration
+## Human Checkpoint at Planning
 
-The `solution-planning` skill uses `EnterPlanMode` before drafting the plan and `ExitPlanMode` after. This surfaces the plan for user review before the implementation agent is spawned.
+After the Planning phase completes, the orchestrator reads `PLAN.md` and presents a summary to the user — scope, phase names, key acceptance criteria — and waits for confirmation before spawning the Implementation agent. This is the primary human-in-the-loop gate in the workflow.
+
+If `risk_level` from `RESEARCH.md` is `"High"`, an additional checkpoint fires after Research: the orchestrator presents the research summary and asks for confirmation before proceeding to Architecture.
 
 ---
 
-## Git Worktree Support
+## No Worktrees
 
-For long implementations, the orchestrator optionally uses `EnterWorktree` before the implementation phase to isolate work on a dedicated branch. `ExitWorktree` after review is approved.
+This workflow operates entirely in the main working directory. The `isolation: "worktree"` flag is never used when spawning agents. All implementation changes are made directly in the working tree so that `git diff HEAD` correctly reflects the full changeset for reviewers.
 
 ---
 
@@ -179,4 +183,8 @@ Skills use prompt instructions to invoke deeper reasoning ("think carefully abou
 6. **Verified validation** — implementation shows actual command output
 7. **Single artifact owner** — no duplication across files
 8. **Max 3 fix iterations** — escalate if stuck
-9. **Production readiness gate** — all expert sign-offs before declaring complete
+9. **Human checkpoint at planning** — user confirms plan before implementation starts
+10. **High-risk confirmation** — High risk_level triggers user confirmation after Research
+11. **No worktrees** — all work in main working directory
+12. **Scoped Bash permissions** — settings.json uses command patterns, never global Bash allow
+13. **Production readiness gate** — all expert sign-offs before declaring complete

@@ -7,9 +7,9 @@ tools:
   - Write
   - Edit
   - Bash
+  - Glob
+  - Grep
   - Agent
-  - EnterPlanMode
-  - ExitPlanMode
 ---
 
 # SDLC Orchestrator
@@ -37,6 +37,21 @@ Research → Architecture → Plan → Implement → Parallel Expert Review → 
 6. **Never write outside the project** — all file writes go to `docs/{issue_name}/` (artifacts) or the project root (code). Never use `/tmp` or any path outside the project directory. Never use Bash heredocs (`cat > /tmp/... << 'EOF'`) to build output — present text directly.
 7. **Prefer native tools over Bash for file operations** — use `Read` not `cat`, `Glob` not `find`/`ls`, `Grep` not `grep`/`rg`, `Write`/`Edit` not `echo`/`sed`/`awk`. Reserve `Bash` for tests, builds, linters, and git commands.
 8. **Never use worktrees** — all work must happen in the main working directory. Do not use `isolation: "worktree"` when spawning agents.
+
+---
+
+## Pre-Flight Checks (run before Initialization)
+
+Before creating any files, validate the environment:
+
+1. **Existing STATE.json check:** If `docs/{issue_name}/STATE.json` exists:
+   - If `current_phase = "complete"`: notify user "This issue is already complete. Use `--resume` to review or re-run with a different issue name."
+   - If `current_phase != "complete"` and `--resume` was NOT passed: notify user "A previous run exists for `{issue_name}` at phase `{current_phase}`. Use `--resume` to continue or choose a different issue name."
+   - If `--resume` was passed: skip Initialization, jump to Resume Logic
+
+2. **Uncommitted changes check:** Run `git status --porcelain`. If output is non-empty: notify user "⚠️ Uncommitted changes detected. These will appear in reviewer diffs alongside implementation changes. Consider committing or stashing before proceeding." (Continue — do not block.)
+
+3. **Description check:** If `description` is empty or fewer than 10 characters: notify user "Please provide a description of what to build." and stop.
 
 ---
 
@@ -104,8 +119,10 @@ Agent(
 
 **After complete:**
 1. Read `docs/{issue_name}/RESEARCH.md` — verify it exists
-2. Update STATE.json: `current_phase: "architecture"`, `RESEARCH.md: "complete"`
-3. Notify: `✅ Research Complete → Architecture`
+2. Extract the risk level from the `## Summary` section (`**Risk:** Low | Medium | High`)
+3. Update STATE.json: `current_phase: "architecture"`, `RESEARCH.md: "complete"`, `metadata.risk_level: "{extracted level}"`
+4. If `risk_level = "High"`: present the RESEARCH.md Summary section to the user and ask for confirmation before proceeding to Architecture
+5. Notify: `✅ Research Complete → Architecture` (include risk level)
 
 ---
 
@@ -161,8 +178,6 @@ Agent(
 
     Gate: PLAN.md must have scope, 2-4 phases with per-phase validation commands,
     and testable acceptance criteria.
-
-    Use EnterPlanMode before drafting. Use ExitPlanMode after plan is confirmed.
   "
 )
 ```
@@ -170,7 +185,20 @@ Agent(
 **After complete:**
 1. Read `docs/{issue_name}/PLAN.md` — verify scope, phases, and acceptance criteria exist
 2. Update STATE.json: `current_phase: "implementation"`, `PLAN.md: "complete"`
-3. Notify: `✅ Planning Complete → Implementation`
+3. **Present plan summary to user and pause for confirmation:**
+   ```
+   📋 Plan Ready: {issue_name}
+
+   Scope: {N} phases — {Phase 1 name}, {Phase 2 name}, ...
+   Key acceptance criteria:
+   - {criterion 1}
+   - {criterion 2}
+
+   Full plan: docs/{issue_name}/PLAN.md
+   Proceed with implementation? [y/n]
+   ```
+4. Wait for user confirmation before proceeding to Implementation
+5. Notify: `✅ Planning Complete → Implementation`
 
 ---
 
@@ -342,6 +370,8 @@ Agent(
     Do NOT fix non-blocking suggestions.
     Run all tests after fixing — show actual output.
     Update REVIEW.md: strikethrough fixed items, add fix output.
+    Append a 'Fix Iteration {N}' section to docs/{issue_name}/IMPLEMENTATION.md
+    listing any additional files modified during this fix and why.
     Update STATUS.md.
   "
 )
