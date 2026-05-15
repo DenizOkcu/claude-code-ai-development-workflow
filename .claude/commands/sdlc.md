@@ -1,6 +1,6 @@
 ---
 name: sdlc
-description: Execute complete SDLC: Research → Plan → Implement → Review. Autonomous, single command for full feature development.
+description: Execute complete SDLC: Build → Check → Ship. Autonomous, single command for production-ready feature development.
 model: claude-haiku-4-5-20251001
 tools:
   - Read
@@ -18,7 +18,7 @@ Parse user input and invoke the SDLC Orchestrator Agent. **Contain NO workflow l
 ## Command Syntax
 
 ```
-/sdlc <issue-name> [description] [--resume | --plan | --implement | --review | --status]
+/sdlc <issue-name> [description] [--resume | --status]
 ```
 
 ## Arguments
@@ -29,9 +29,6 @@ Parse user input and invoke the SDLC Orchestrator Agent. **Contain NO workflow l
 
 **Flags:**
 - `--resume`: Continue from where STATE.json left off
-- `--plan`: Start from Planning phase (requires RESEARCH.md)
-- `--implement`: Start from Implementation (requires PLAN.md)
-- `--review`: Start from Review (requires IMPLEMENTATION.md)
 - `--status`: Show current workflow state without starting or resuming
 
 ## Input Validation
@@ -44,9 +41,8 @@ Parse user input and invoke the SDLC Orchestrator Agent. **Contain NO workflow l
 - No path traversal (`..`, `/`, `\`)
 
 **Examples:**
-- ✅ `add-oauth-auth`, `fix-memory-leak`, `refactor-api`
-- ❌ `AddOAuthAuth` (not kebab-case)
-- ❌ `../etc/passwd` (path traversal)
+- add-oauth-auth, fix-memory-leak, refactor-api
+- NOT: AddOAuthAuth, ../etc/passwd
 
 ### Description Rules
 
@@ -58,21 +54,15 @@ Parse user input and invoke the SDLC Orchestrator Agent. **Contain NO workflow l
 
 If `--status` is passed:
 1. Read `docs/{issue-name}/STATE.json`
-2. If STATE.json exists, present:
+2. If exists, present:
    ```
-   📊 Status: {issue-name}
-
-   Phase: {current_phase}
-   Risk: {risk_level}
+   Status: {issue-name}
+   Phase: {phase}
+   Iteration: {iteration}/2
    Branch: {branch}
-   Review iterations: {review_iteration}/3
-
-   Artifacts:
-   - {artifact}: {status}
-   ...
    ```
-3. If STATE.json doesn't exist: `❌ No workflow found for "{issue-name}"`
-4. Do NOT invoke the orchestrator agent. Return immediately.
+3. If doesn't exist: `No workflow found for "{issue-name}"`
+4. Do NOT invoke the orchestrator. Return immediately.
 
 ## Agent Invocation
 
@@ -82,7 +72,7 @@ INVOKE AGENT: .claude/agents/sdlc-orchestrator.md
 PARAMETERS:
 - issue_name: <parsed issue-name>
 - description: <parsed description>
-- entry_point: <default|resume|plan|implement|review>
+- entry_point: <default|resume>
 ```
 
 ## Examples
@@ -94,30 +84,22 @@ PARAMETERS:
 # Resume after interruption
 /sdlc add-oauth-auth --resume
 
-# Start from specific phase
-/sdlc add-oauth-auth --plan
+# Check status
+/sdlc add-oauth-auth --status
 ```
 
 ## Error Responses
 
 **Invalid Issue Name:**
 ```
-❌ Invalid issue name: "AddOAuthAuth"
-
+Invalid issue name: "AddOAuthAuth"
 Must be kebab-case: add-oauth-auth
-```
-
-**Missing Required Artifact:**
-```
-❌ Cannot start from Planning: RESEARCH.md not found
-
-Run: /sdlc add-oauth-auth
 ```
 
 ## After Agent Completion
 
 Present:
-1. Final status (complete/blocked)
+1. Final status (done/blocked)
 2. Artifacts in `docs/{issue-name}/`
-3. Suggested commit message (if complete)
-4. Next steps (if blocked)
+3. Suggested commit message (if done)
+4. Remaining issues (if blocked)

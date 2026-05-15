@@ -1,103 +1,74 @@
 # Example: IMPLEMENTATION.md
 
 **Issue:** add-oauth-login
-**Feature:** Add OAuth2 authentication with Google and GitHub providers
 
 ---
 
-# Implementation: add-oauth-login
+# add-oauth-login
 
-**What:** Add OAuth2 authentication with Google and GitHub providers
-**When:** 2026-01-12T12:45:00Z
+**What:** Add OAuth2 authentication with Google provider
+**When:** 2026-05-15T10:30:00Z
 
 ---
 
 ## Summary
 
-Built Google OAuth2 strategy using `passport-google-oauth20`, following the existing GitHub strategy pattern. Session tracking extended with optional `provider` field for backward compatibility. 2/2 phases completed.
+Added Google OAuth2 strategy using `passport-google-oauth20`, following the existing GitHub OAuth pattern in `src/auth/`. Users can now authenticate via `/auth/google`. Session includes an optional `provider` field for tracking.
 
 ---
 
 ## Changes
 
-### Files Created
-- `src/auth/google-strategy.ts` — Google OAuth2 passport strategy configuration and verify callback
-- `tests/mocks/oauth.ts` — mock Google OAuth profile and tokens for testing
-- `tests/auth/google.test.ts` — unit and integration tests for Google OAuth flow
+### Created
+- `src/auth/google-strategy.ts` — Google OAuth2 passport strategy
+- `tests/auth/google.test.ts` — Unit tests for Google strategy and callback
 
-### Files Modified
-- `src/auth/passport.ts` — registered GoogleStrategy alongside existing GitHubStrategy
-- `src/routes/auth.ts` — added `/auth/google` and `/auth/google/callback` route handlers
-- `src/middleware/session.ts` — extended session type with optional `provider` field
-- `src/types/auth.ts` — added `OAuthProvider` union type (`'google' | 'github'`)
-- `package.json` — added `passport-google-oauth20@^2.0.0` and `@types/passport-google-oauth20`
-
----
-
-## Phases Completed
-
-- [x] Phase 1: Google Strategy + Routes — Google OAuth2 strategy registered, login and callback routes functional
-- [x] Phase 2: Session + Tests — session tracks OAuth provider, 6 tests passing covering happy path, denial, and error cases
+### Modified
+- `src/auth/passport.ts` — Registered Google strategy
+- `src/routes/auth.ts` — Added `/auth/google` and `/auth/google/callback` routes
+- `src/types/auth.ts` — Added `OAuthProvider` union type, made `provider` optional in session
+- `package.json` — Added `passport-google-oauth20` and `@types/passport-google-oauth20`
 
 ---
 
 ## Test Results
 
-### Full Suite
+### Tests
 ```
 $ npm test
 
-> auth-service@1.4.2 test
-> mocha --recursive tests/
-
+PASS tests/auth/google.test.ts
   Google OAuth Strategy
-    verify callback
-      ✓ should create user from Google profile
-      ✓ should handle missing email gracefully
-    OAuth routes
-      ✓ GET /auth/google should redirect to Google
-      ✓ GET /auth/google/callback should create session with provider "google"
-      ✓ GET /auth/google/callback should return 401 on user denial
-      ✓ GET /auth/google/callback should return 500 on network error
+    ✓ should extract profile fields correctly (3 ms)
+    ✓ should handle OAuth denial gracefully (1 ms)
+    ✓ should create session with provider field (2 ms)
+    ✓ should reject invalid state parameter (1 ms)
 
+PASS tests/auth/github.test.ts
   GitHub OAuth Strategy
-    verify callback
-      ✓ should create user from GitHub profile
-      ✓ should handle missing email gracefully
-    OAuth routes
-      ✓ GET /auth/github should redirect to GitHub
-      ✓ GET /auth/github/callback should create session with provider "github"
-      ✓ GET /auth/github/callback should return 401 on user denial
+    ✓ should authenticate via GitHub (2 ms)
+    ✓ should handle callback errors (1 ms)
 
-  Session Middleware
-    ✓ should persist provider field when present
-    ✓ should work without provider field (backward compatible)
-
-  14 passing (1.2s)
+Test Suites: 2 passed, 2 total
+Tests:       6 passed, 6 total
+Time:        1.2s
 ```
 
 ### Type Check
 ```
 $ npx tsc --noEmit
-
 (no output — 0 errors)
 ```
 
 ### Lint
 ```
 $ npm run lint
-
-(no output — 0 warnings, 0 errors)
+(no output — 0 warnings)
 ```
 
 ---
 
-## Deviations from Plan
+## Notes
 
-None. All tasks completed as specified in PLAN.md.
-
----
-
-## Known Limitations
-
-- Token refresh not implemented — Google tokens expire after 1 hour, users must re-authenticate (impact: low — session lifetime is 30 minutes, so tokens rarely expire mid-session)
+- Token refresh not implemented — Google tokens expire in 1 hour, users re-authenticate (matches existing GitHub pattern)
+- `provider` field is optional in session to maintain backward compatibility with existing GitHub sessions
