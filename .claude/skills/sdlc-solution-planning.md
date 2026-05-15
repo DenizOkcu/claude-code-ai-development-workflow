@@ -6,11 +6,15 @@ tools:
   - Read
   - Write
   - Edit
+  - Glob
+  - Grep
 ---
 
 # Solution Planning
 
 **Mindset:** Define WHAT to build, not HOW to build every line. The plan is a guide, not a contract.
+
+**Tool rule:** Use `Read` (not `cat`), `Glob` (not `find`/`ls`), `Grep` (not `grep`/`rg`) for all file operations. Use `Glob` and `Grep` to verify assumptions about file structure and patterns before committing to plan details.
 
 ## Goal
 

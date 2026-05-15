@@ -136,10 +136,14 @@ If still failing after iteration 3, the orchestrator marks BLOCKED and escalates
 
 ## Quality Check
 
-- [ ] Read blocking issues from REVIEW.md only?
-- [ ] Fixed each blocking issue minimally?
-- [ ] Run full test suite via Bash (not claimed — actual output)?
-- [ ] All tests pass?
-- [ ] REVIEW.md updated with strikethroughs and fix output?
+Before marking complete, verify ALL of the following:
+- [ ] Read blocking issues from REVIEW.md only (did not touch non-blocking issues)?
+- [ ] Fixed each blocking issue minimally (no unrelated refactoring)?
+- [ ] Each fix references the specific blocking issue it addresses?
+- [ ] Run full test suite via Bash — ACTUAL output captured in REVIEW.md?
+- [ ] All tests pass (zero failures)?
+- [ ] Type check passes (if applicable)?
+- [ ] REVIEW.md updated with strikethroughs and fix validation output?
+- [ ] IMPLEMENTATION.md appended with fix iteration section listing files changed?
 - [ ] STATUS.md updated?
-- [ ] No new issues introduced?
+- [ ] No new issues introduced (verified by running full test suite)?

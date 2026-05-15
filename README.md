@@ -162,7 +162,7 @@ A feature is not complete until:
 - `CHANGELOG.md` updated
 - `README.md` updated (if user-facing changes were made)
 - `PRODUCTION_READINESS.md` all checks passed
-- Retrospective appended to `.claude/sdlc/RETROSPECTIVES.md`
+- Retrospective appended to `docs/RETROSPECTIVES.md`
 
 ---
 
@@ -216,7 +216,7 @@ For a deep dive on the design patterns, see `.claude/sdlc/AGENTIC_WORKFLOW_BEST_
 | `.claude/sdlc/COMMAND_USAGE.md` | Reference | Full command syntax and argument reference |
 | `.claude/sdlc/TROUBLESHOOTING.md` | Debugging | Recovery guide for common issues |
 | `.claude/sdlc/AGENTIC_WORKFLOW_BEST_PRACTICES.md` | Agents & architects | Expert review of this workflow, 2026 best practices, anti-patterns |
-| `.claude/sdlc/RETROSPECTIVES.md` | All | Append-only log of completed workflow runs |
+| `docs/RETROSPECTIVES.md` | All | Append-only log of completed workflow runs |
 | `.claude/sdlc/templates/ARTIFACT_TEMPLATES.md` | Contributors | All artifact format templates |
 | `.claude/sdlc/examples/` | Contributors | Example RESEARCH.md and PLAN.md outputs |
 

@@ -211,13 +211,16 @@ Follow existing patterns in the codebase:
 
 ## Stopping Criteria
 
-You are ONLY done when:
+You are ONLY done when ALL of the following are true:
 - [ ] ALL phases from PLAN.md are complete
-- [ ] ALL phase validation commands ran (Bash tool) with passing output recorded
-- [ ] Full test suite passes — output captured in IMPLEMENTATION.md
-- [ ] Type check passes — output captured (if applicable)
+- [ ] ALL phase validation commands ran (Bash tool) with ACTUAL PASSING output recorded in IMPLEMENTATION.md
+- [ ] Full test suite passes — ACTUAL output captured in IMPLEMENTATION.md (not "tests pass")
+- [ ] Type check passes — ACTUAL output captured (if applicable)
+- [ ] Lint passes — ACTUAL output captured (if applicable)
+- [ ] Every file listed in PLAN.md Technical Notes was created or modified
 - [ ] Acceptance criteria from PLAN.md are met
-- [ ] IMPLEMENTATION.md created with actual command output
+- [ ] IMPLEMENTATION.md created with actual command output in ALL test result sections
 - [ ] STATUS.md updated
 
 **If ANY phase is incomplete OR any validation command failed, keep implementing.**
+**"Tests pass" is NOT evidence. Actual command output IS evidence.**

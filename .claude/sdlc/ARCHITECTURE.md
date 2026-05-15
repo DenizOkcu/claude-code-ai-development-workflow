@@ -70,10 +70,12 @@ Expert agentic team workflow aligned with Claude Code 2026 best practices.
 | Human Review | Orchestrator (inline) | — | User confirms plan before implementation starts |
 | Implementation | `code-implementation` skill | `IMPLEMENTATION.md` + code | All phases done + actual test output |
 | Review (parallel) | `security-reviewer` + `qa-reviewer` + `sre-reviewer` | `SECURITY.md`, `QA.md`, `SRE.md` | All three APPROVED |
+| CI Validation | Orchestrator (inline Bash) | CI results | All CI commands pass with exit code 0 |
 | Orchestrator merge | Orchestrator | `REVIEW.md` | Aggregated verdict |
 | Fix (scoped) | `review-fix` skill + failing experts only | Fixed code + `IMPLEMENTATION.md` update | Failing experts APPROVED |
 | Documentation | `tech-writer` agent | CHANGELOG, README, API docs | Docs updated |
-| Gate | Orchestrator | `PRODUCTION_READINESS.md` | All sign-offs + docs |
+| Production Readiness | Delegated agent | `PRODUCTION_READINESS.md` | All sign-offs + docs |
+| Auto-stage | Orchestrator (inline) | Staged files | Files staged, commit message suggested |
 
 ---
 
@@ -84,6 +86,45 @@ Each phase runs as a separate Agent subagent — never inline in the orchestrato
 **Parallel expert review** is the primary use of simultaneous Agent spawns — Security, QA, and SRE agents run at the same time in a single orchestrator response.
 
 **Scoped fix loop** — only agents that returned NEEDS_FIX are re-spawned after fixes. An expert that already approved does not re-review.
+
+---
+
+## Context Engineering
+
+The orchestrator passes curated summaries (not full files) to each agent via the `## Context` section in agent prompts. This reduces token usage by ~40% per phase while keeping full artifacts available for deep reads when needed.
+
+**Principle:** Each agent receives the minimum viable context to do its job. Full artifact files are available via `docs/{issue_name}/` for detailed reads.
+
+**Summary flow:**
+- Research: raw discovery
+- Architecture: receives risk level + file list + approach from Research
+- Planning: receives approach + ADR decision + constraints
+- Implementation: receives scope + phases + constraints
+- Reviewers: receive implementation summary + changed files
+- Fix: receives consolidated blocking issues only
+
+---
+
+## Resilience
+
+The orchestrator implements automatic retry and recovery:
+
+- **Phase retry:** Up to 2 automatic retries per phase with error context passed to the retry prompt
+- **Partial implementation recovery:** On resume, checks `git status` for uncommitted changes from failed runs and includes them in the respawned agent's context
+- **Corrupted STATE.json:** Falls back to parsing STATUS.md checkboxes and reconstructs state
+- **CI validation retry:** CI failures are fixed and re-validated independently of expert review
+
+---
+
+## Branch Strategy
+
+The workflow creates a feature branch `sdlc/{issue-name}` before implementation. This isolates changes and enables clean PR creation after production readiness. The branch is recorded in STATE.json for resume recovery.
+
+---
+
+## CI/CD Bridge
+
+After expert review passes, the orchestrator runs project CI commands (test, type-check, lint) as a final quality gate. Project-specific commands are configured in `docs/CI_INTEGRATION.md` with auto-detection fallback. CI failures trigger the fix loop independently of expert review.
 
 ---
 
@@ -102,7 +143,8 @@ Each artifact is written by exactly one agent. The orchestrator reads outputs bu
 | `QA.md` | qa-reviewer agent |
 | `SRE.md` | sre-reviewer agent |
 | `REVIEW.md` | Orchestrator (aggregated) |
-| `PRODUCTION_READINESS.md` | Orchestrator |
+| `PRODUCTION_READINESS.md` | Delegated agent |
+| `METRICS.md` | Orchestrator (from phase_history) |
 | `STATUS.md` | Each phase skill/agent |
 
 ---
@@ -180,11 +222,16 @@ Skills use prompt instructions to invoke deeper reasoning ("think carefully abou
 3. **Parallel expert review** — Security, QA, SRE simultaneously
 4. **Scoped fix loop** — only failing experts re-review
 5. **STATE.json is the source of truth** — resume reads it, not STATUS.md
-6. **Verified validation** — implementation shows actual command output
+6. **Verified validation** — implementation shows actual command output, never claims
 7. **Single artifact owner** — no duplication across files
 8. **Max 3 fix iterations** — escalate if stuck
 9. **Human checkpoint at planning** — user confirms plan before implementation starts
 10. **High-risk confirmation** — High risk_level triggers user confirmation after Research
 11. **No worktrees** — all work in main working directory
 12. **Scoped Bash permissions** — settings.json uses command patterns, never global Bash allow
-13. **Production readiness gate** — all expert sign-offs before declaring complete
+13. **Production readiness gate** — all expert sign-offs + CI validation before declaring complete
+14. **Evidence-based outputs** — every agent verifies claims with actual output before writing artifact
+15. **Automatic retry** — failed phases retry up to 2 times with error context
+16. **Context engineering** — curated summaries, not full files, in agent prompts
+17. **Audit trail** — STATE.json.phase_history records every transition with timestamp
+18. **Feature branch** — implementation happens on `sdlc/{issue-name}` branch

@@ -12,7 +12,7 @@ Pre-flight → Research → Architecture → Plan → **[Human Review]** → Imp
 ### Syntax
 
 ```bash
-/sdlc <issue-name> [description] [--resume | --plan | --implement | --review]
+/sdlc <issue-name> [description] [--resume | --plan | --implement | --review | --status]
 ```
 
 ### Arguments
@@ -25,6 +25,7 @@ Pre-flight → Research → Architecture → Plan → **[Human Review]** → Imp
 | `--plan` | No | Start from Planning (needs `RESEARCH.md` + `ADR.md`) |
 | `--implement` | No | Start from Implementation (needs `PLAN.md`) |
 | `--review` | No | Start from Expert Review (needs `IMPLEMENTATION.md`) |
+| `--status` | No | Show current workflow state without starting or resuming |
 
 *Required for new workflows; not needed with `--resume`
 
@@ -78,11 +79,17 @@ Two points where the workflow pauses for your input:
 ## Check Progress
 
 ```bash
+# Quick status check (no agent spawned)
+/sdlc {issue-name} --status
+
 # Current phase and machine state
 cat docs/{issue-name}/STATE.json
 
 # Human-readable progress
 cat docs/{issue-name}/STATUS.md
+
+# Phase durations and review metrics
+cat docs/{issue-name}/METRICS.md
 
 # Final sign-off checklist
 cat docs/{issue-name}/PRODUCTION_READINESS.md

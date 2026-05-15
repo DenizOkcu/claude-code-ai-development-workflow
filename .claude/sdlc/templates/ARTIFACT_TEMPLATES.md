@@ -263,13 +263,16 @@ Built {brief description}. {N}/{N} phases completed.
 
 | Check | Status | Notes |
 |-------|--------|-------|
-| Injection | ✓/✗ | |
-| Broken Auth | ✓/✗ | |
-| Sensitive Data Exposure | ✓/✗ | |
-| Broken Access Control | ✓/✗ | |
-| XSS | ✓/✗ | |
-| Security Misconfiguration | ✓/✗ | |
-| Secrets Detected | ✓ None / ✗ Found | |
+| A01: Broken Access Control | ✓/✗ | |
+| A02: Cryptographic Failures | ✓/✗ | |
+| A03: Injection | ✓/✗ | |
+| A04: Insecure Design | ✓/✗ | |
+| A05: Security Misconfiguration | ✓/✗ | |
+| A06: Vulnerable Components | ✓/✗ | |
+| A07: Auth Failures | ✓/✗ | |
+| A08: Data Integrity Failures | ✓/✗ | |
+| A09: Logging/Monitoring Failures | ✓/✗ | |
+| A10: SSRF | ✓/✗ | |
 
 ---
 
@@ -572,7 +575,50 @@ Ready to commit and deploy.
 
 ---
 
+## METRICS.md
+*Owner: orchestrator*
+
+```markdown
+# Metrics: {issue_name}
+
+**Date:** {timestamp}
+
+---
+
+## Phase Durations
+
+| Phase | Start | End | Duration |
+|-------|-------|-----|----------|
+| Research | {time} | {time} | {duration} |
+| Architecture | {time} | {time} | {duration} |
+| Planning | {time} | {time} | {duration} |
+| Implementation | {time} | {time} | {duration} |
+| Review | {time} | {time} | {duration} |
+| Fix Loop | {time} | {time} | {duration} |
+| Documentation | {time} | {time} | {duration} |
+
+---
+
+## Review Metrics
+
+| Metric | Value |
+|--------|-------|
+| Fix loop iterations | {N}/3 |
+| Experts failed initially | {list} |
+| Experts passed on retry | {list} |
+| Total blocking issues found | {N} |
+| Total non-blocking issues found | {N} |
+
+---
+
+## Lessons Learned
+
+- **{lesson}:** {description}
+```
+
+---
+
 ## STATE.json
 *Owner: orchestrator only*
 
-See `.claude/schemas/STATE.json.schema` for full schema and lifecycle examples.
+See `.claude/sdlc/schemas/STATE.json.schema` for full schema and lifecycle examples.

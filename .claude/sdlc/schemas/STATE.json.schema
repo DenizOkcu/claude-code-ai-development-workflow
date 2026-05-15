@@ -1,6 +1,6 @@
 # STATE.json Schema Reference
 
-**Version:** 2.0.0
+**Version:** 3.0.0
 **Purpose:** Machine-readable state written by the orchestrator at every phase transition.
 **Location:** `docs/{issue-name}/STATE.json`
 **Owner:** SDLC Orchestrator only. Agents and skills do NOT write STATE.json.
@@ -12,18 +12,19 @@
 ```json
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
-  "title": "SDLC Workflow State v2",
+  "title": "SDLC Workflow State v3",
   "type": "object",
+  "additionalProperties": false,
   "required": [
     "schema_version", "issue_name", "current_phase", "phase_status",
-    "review_iteration", "failing_experts", "created_at", "updated_at",
-    "artifacts", "metadata"
+    "review_iteration", "branch", "failing_experts", "phase_history",
+    "created_at", "updated_at", "artifacts", "metadata"
   ],
   "properties": {
     "schema_version": {
       "type": "string",
       "pattern": "^\\d+\\.\\d+\\.\\d+$",
-      "description": "Must be 2.0.0 for expert team workflow"
+      "description": "Must be 3.0.0 for enterprise workflow"
     },
     "issue_name": {
       "type": "string",
@@ -35,17 +36,21 @@
       "type": "string",
       "enum": [
         "research", "architecture", "planning", "implementation",
-        "review", "fix", "documentation", "complete", "blocked"
+        "review", "ci_validation", "fix", "documentation", "complete", "blocked"
       ]
     },
     "phase_status": {
       "type": "string",
-      "enum": ["pending", "in_progress", "complete", "failed"]
+      "enum": ["pending", "in_progress", "complete", "failed", "blocked"]
     },
     "review_iteration": {
       "type": "integer",
       "minimum": 0,
       "maximum": 3
+    },
+    "branch": {
+      "type": "string",
+      "description": "Feature branch name (e.g., sdlc/{issue-name}). Empty string if not yet created."
     },
     "failing_experts": {
       "type": "array",
@@ -53,6 +58,19 @@
       "items": {
         "type": "string",
         "enum": ["security", "qa", "sre"]
+      }
+    },
+    "phase_history": {
+      "type": "array",
+      "description": "Audit trail of phase transitions with timestamps",
+      "items": {
+        "type": "object",
+        "required": ["phase", "status", "timestamp"],
+        "properties": {
+          "phase": { "type": "string" },
+          "status": { "type": "string", "enum": ["started", "complete", "failed", "blocked"] },
+          "timestamp": { "type": "string", "format": "date-time" }
+        }
       }
     },
     "created_at": { "type": "string", "format": "date-time" },
@@ -69,6 +87,7 @@
         "SRE.md":                 { "type": "string", "enum": ["pending", "complete"] },
         "REVIEW.md":              { "type": "string", "enum": ["pending", "complete"] },
         "PRODUCTION_READINESS.md":{ "type": "string", "enum": ["pending", "complete"] },
+        "METRICS.md":             { "type": "string", "enum": ["pending", "complete"] },
         "STATUS.md":              { "type": "string", "enum": ["pending", "in_progress", "complete"] }
       }
     },
@@ -92,19 +111,23 @@
 
 ```json
 {
-  "schema_version": "2.0.0",
+  "schema_version": "3.0.0",
   "issue_name": "add-oauth-login",
   "current_phase": "research",
   "phase_status": "pending",
   "review_iteration": 0,
+  "branch": "",
   "failing_experts": [],
+  "phase_history": [
+    { "phase": "research", "status": "started", "timestamp": "2026-01-12T10:00:00Z" }
+  ],
   "created_at": "2026-01-12T10:00:00Z",
   "updated_at": "2026-01-12T10:00:00Z",
   "artifacts": {
     "RESEARCH.md": "pending", "ADR.md": "pending", "PLAN.md": "pending",
     "IMPLEMENTATION.md": "pending", "SECURITY.md": "pending", "QA.md": "pending",
     "SRE.md": "pending", "REVIEW.md": "pending",
-    "PRODUCTION_READINESS.md": "pending", "STATUS.md": "pending"
+    "PRODUCTION_READINESS.md": "pending", "METRICS.md": "pending", "STATUS.md": "pending"
   },
   "metadata": { "description": "Add OAuth2 login with Google", "risk_level": "Unknown" }
 }
@@ -114,41 +137,63 @@
 
 ```json
 {
-  "schema_version": "2.0.0",
+  "schema_version": "3.0.0",
   "issue_name": "add-oauth-login",
   "current_phase": "planning",
   "phase_status": "pending",
   "review_iteration": 0,
+  "branch": "sdlc/add-oauth-login",
   "failing_experts": [],
+  "phase_history": [
+    { "phase": "research", "status": "started", "timestamp": "2026-01-12T10:00:00Z" },
+    { "phase": "research", "status": "complete", "timestamp": "2026-01-12T10:30:00Z" },
+    { "phase": "architecture", "status": "started", "timestamp": "2026-01-12T10:30:00Z" },
+    { "phase": "architecture", "status": "complete", "timestamp": "2026-01-12T11:00:00Z" },
+    { "phase": "planning", "status": "started", "timestamp": "2026-01-12T11:00:00Z" }
+  ],
   "created_at": "2026-01-12T10:00:00Z",
   "updated_at": "2026-01-12T11:00:00Z",
   "artifacts": {
     "RESEARCH.md": "complete", "ADR.md": "complete", "PLAN.md": "pending",
     "IMPLEMENTATION.md": "pending", "SECURITY.md": "pending", "QA.md": "pending",
     "SRE.md": "pending", "REVIEW.md": "pending",
-    "PRODUCTION_READINESS.md": "pending", "STATUS.md": "in_progress"
+    "PRODUCTION_READINESS.md": "pending", "METRICS.md": "pending", "STATUS.md": "in_progress"
   },
   "metadata": { "description": "Add OAuth2 login with Google", "risk_level": "Medium" }
 }
 ```
 
-### After Parallel Review — QA Failed
+### After Parallel Review -- QA Failed
 
 ```json
 {
-  "schema_version": "2.0.0",
+  "schema_version": "3.0.0",
   "issue_name": "add-oauth-login",
   "current_phase": "fix",
   "phase_status": "in_progress",
   "review_iteration": 1,
+  "branch": "sdlc/add-oauth-login",
   "failing_experts": ["qa"],
+  "phase_history": [
+    { "phase": "research", "status": "started", "timestamp": "2026-01-12T10:00:00Z" },
+    { "phase": "research", "status": "complete", "timestamp": "2026-01-12T10:30:00Z" },
+    { "phase": "architecture", "status": "started", "timestamp": "2026-01-12T10:30:00Z" },
+    { "phase": "architecture", "status": "complete", "timestamp": "2026-01-12T11:00:00Z" },
+    { "phase": "planning", "status": "started", "timestamp": "2026-01-12T11:00:00Z" },
+    { "phase": "planning", "status": "complete", "timestamp": "2026-01-12T11:30:00Z" },
+    { "phase": "implementation", "status": "started", "timestamp": "2026-01-12T11:30:00Z" },
+    { "phase": "implementation", "status": "complete", "timestamp": "2026-01-12T14:00:00Z" },
+    { "phase": "review", "status": "started", "timestamp": "2026-01-12T14:00:00Z" },
+    { "phase": "review", "status": "complete", "timestamp": "2026-01-12T15:30:00Z" },
+    { "phase": "fix", "status": "started", "timestamp": "2026-01-12T16:00:00Z" }
+  ],
   "created_at": "2026-01-12T10:00:00Z",
   "updated_at": "2026-01-12T16:00:00Z",
   "artifacts": {
     "RESEARCH.md": "complete", "ADR.md": "complete", "PLAN.md": "complete",
     "IMPLEMENTATION.md": "complete", "SECURITY.md": "complete", "QA.md": "complete",
     "SRE.md": "complete", "REVIEW.md": "complete",
-    "PRODUCTION_READINESS.md": "pending", "STATUS.md": "in_progress"
+    "PRODUCTION_READINESS.md": "pending", "METRICS.md": "pending", "STATUS.md": "in_progress"
   },
   "metadata": { "description": "Add OAuth2 login with Google", "risk_level": "Medium" }
 }
@@ -158,19 +203,38 @@
 
 ```json
 {
-  "schema_version": "2.0.0",
+  "schema_version": "3.0.0",
   "issue_name": "add-oauth-login",
   "current_phase": "complete",
   "phase_status": "complete",
   "review_iteration": 1,
+  "branch": "sdlc/add-oauth-login",
   "failing_experts": [],
+  "phase_history": [
+    { "phase": "research", "status": "started", "timestamp": "2026-01-12T10:00:00Z" },
+    { "phase": "research", "status": "complete", "timestamp": "2026-01-12T10:30:00Z" },
+    { "phase": "architecture", "status": "started", "timestamp": "2026-01-12T10:30:00Z" },
+    { "phase": "architecture", "status": "complete", "timestamp": "2026-01-12T11:00:00Z" },
+    { "phase": "planning", "status": "started", "timestamp": "2026-01-12T11:00:00Z" },
+    { "phase": "planning", "status": "complete", "timestamp": "2026-01-12T11:30:00Z" },
+    { "phase": "implementation", "status": "started", "timestamp": "2026-01-12T11:30:00Z" },
+    { "phase": "implementation", "status": "complete", "timestamp": "2026-01-12T14:00:00Z" },
+    { "phase": "review", "status": "started", "timestamp": "2026-01-12T14:00:00Z" },
+    { "phase": "review", "status": "complete", "timestamp": "2026-01-12T15:30:00Z" },
+    { "phase": "fix", "status": "started", "timestamp": "2026-01-12T16:00:00Z" },
+    { "phase": "fix", "status": "complete", "timestamp": "2026-01-12T16:15:00Z" },
+    { "phase": "ci_validation", "status": "started", "timestamp": "2026-01-12T16:15:00Z" },
+    { "phase": "ci_validation", "status": "complete", "timestamp": "2026-01-12T16:30:00Z" },
+    { "phase": "documentation", "status": "started", "timestamp": "2026-01-12T16:30:00Z" },
+    { "phase": "documentation", "status": "complete", "timestamp": "2026-01-12T17:00:00Z" }
+  ],
   "created_at": "2026-01-12T10:00:00Z",
   "updated_at": "2026-01-12T17:00:00Z",
   "artifacts": {
     "RESEARCH.md": "complete", "ADR.md": "complete", "PLAN.md": "complete",
     "IMPLEMENTATION.md": "complete", "SECURITY.md": "complete", "QA.md": "complete",
     "SRE.md": "complete", "REVIEW.md": "complete",
-    "PRODUCTION_READINESS.md": "complete", "STATUS.md": "complete"
+    "PRODUCTION_READINESS.md": "complete", "METRICS.md": "complete", "STATUS.md": "complete"
   },
   "metadata": { "description": "Add OAuth2 login with Google", "risk_level": "Medium" }
 }
@@ -181,7 +245,7 @@
 ## Phase Transitions
 
 ```
-research → architecture → planning → implementation → review → documentation → complete
+research → architecture → planning → implementation → review → ci_validation → documentation → complete
                                                           ↓
                                                         fix (review_iteration 1-3)
                                                     (only failing_experts re-review)
@@ -200,6 +264,7 @@ research → architecture → planning → implementation → review → documen
 | `planning` | Spawn Planning Agent |
 | `implementation` | Spawn Implementation Agent |
 | `review` | Spawn all three review agents (parallel) |
+| `ci_validation` | Run CI validation commands, then proceed to documentation |
 | `fix` | Spawn Fix Agent, then re-spawn `failing_experts` agents |
 | `documentation` | Spawn Tech Writer Agent |
 | `complete` | Report complete |

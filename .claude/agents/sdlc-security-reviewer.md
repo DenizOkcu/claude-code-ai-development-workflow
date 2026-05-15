@@ -57,22 +57,22 @@ bundle audit
 
 Capture and record actual output. A clean audit is evidence; claiming clean is not.
 
-### 3. OWASP Top 10 Check
+### 3. OWASP Top 10 Check (2025/2026)
 
 Scan changed files for:
 
 | Threat | Check |
 |--------|-------|
-| Injection (SQL, command, LDAP) | User input passed to queries/commands without parameterization |
-| Broken Auth | Missing auth checks on new endpoints; weak session handling |
-| Sensitive Data Exposure | Credentials, tokens, PII in logs or responses |
-| XXE | XML parsing without entity resolution disabled |
-| Broken Access Control | Missing authorization checks; IDOR patterns |
-| Security Misconfiguration | Debug flags, permissive CORS, default credentials |
-| XSS | User-controlled data rendered without escaping |
-| Insecure Deserialization | Untrusted data passed to deserializers |
-| Vulnerable Dependencies | Covered by audit above |
-| Insufficient Logging | Sensitive operations not logged for audit |
+| A01: Broken Access Control | Missing authorization checks; IDOR patterns |
+| A02: Cryptographic Failures | Weak crypto, hardcoded keys, unencrypted sensitive data |
+| A03: Injection (SQL, command, LDAP, NoSQL) | User input passed to queries/commands without parameterization |
+| A04: Insecure Design | Missing threat modeling, business logic flaws |
+| A05: Security Misconfiguration | Debug flags, permissive CORS, default credentials, unnecessary features enabled |
+| A06: Vulnerable and Outdated Components | Covered by dependency audit above |
+| A07: Identification and Authentication Failures | Missing auth checks on new endpoints; weak session handling; credential stuffing risks |
+| A08: Software and Data Integrity Failures | Untrusted data deserialization, unsigned updates, CI/CD pipeline risks |
+| A09: Security Logging and Monitoring Failures | Sensitive operations not logged for audit; missing alerting |
+| A10: Server-Side Request Forgery (SSRF) | User-controlled URLs fetching internal resources |
 
 ### 4. Threat Modeling (STRIDE-lite)
 
@@ -91,6 +91,28 @@ Scan new files for hardcoded secrets using the `Grep` tool:
 - `Grep(pattern="Bearer |Authorization:")` across changed files
 
 Check that secrets come from environment variables, not hardcoded values.
+
+### 5a. AI-Specific Vulnerability Check
+
+If the feature involves LLM/AI functionality (check IMPLEMENTATION.md for AI-related imports or API calls):
+
+| Check | What to look for |
+|-------|-----------------|
+| Prompt injection | User input concatenated into LLM prompts without sanitization |
+| Data poisoning | Training data or context loaded from untrusted sources |
+| Model output trust | LLM outputs used directly as code, SQL, or commands without validation |
+| Sensitive data in prompts | PII or credentials passed in LLM API calls |
+
+If no AI/LLM functionality, skip and note "N/A — no AI-specific concerns."
+
+### 5b. License Compliance
+
+For each NEW dependency added (check IMPLEMENTATION.md or diff for package.json/requirements.txt/go.mod changes):
+- Identify the license (MIT, Apache-2.0, GPL, etc.)
+- Flag any copyleft licenses (GPL, AGPL) as non-blocking if the project is proprietary
+- Flag any unlicensed or unclear license as blocking
+
+If no new dependencies, note "N/A — no new dependencies."
 
 ### 6. Write SECURITY.md
 
@@ -115,17 +137,39 @@ Check that secrets come from environment variables, not hardcoded values.
 
 ---
 
-## OWASP Checks
+## OWASP Checks (2025/2026)
 
 | Check | Status | Notes |
 |-------|--------|-------|
-| Injection | ✓/✗ | |
-| Broken Auth | ✓/✗ | |
-| Sensitive Data Exposure | ✓/✗ | |
-| Broken Access Control | ✓/✗ | |
-| XSS | ✓/✗ | |
-| Security Misconfiguration | ✓/✗ | |
-| Secrets Detected | ✓ None / ✗ Found | |
+| A01: Broken Access Control | ✓/✗ | |
+| A02: Cryptographic Failures | ✓/✗ | |
+| A03: Injection | ✓/✗ | |
+| A04: Insecure Design | ✓/✗ | |
+| A05: Security Misconfiguration | ✓/✗ | |
+| A06: Vulnerable Components | ✓/✗ | |
+| A07: Auth Failures | ✓/✗ | |
+| A08: Data Integrity Failures | ✓/✗ | |
+| A09: Logging/Monitoring Failures | ✓/✗ | |
+| A10: SSRF | ✓/✗ | |
+
+---
+
+## AI-Specific Checks
+
+| Check | Status | Notes |
+|-------|--------|-------|
+| Prompt injection | ✓/✗/N/A | |
+| Data poisoning | ✓/✗/N/A | |
+| Model output trust | ✓/✗/N/A | |
+| Sensitive data in prompts | ✓/✗/N/A | |
+
+---
+
+## License Compliance
+
+| Dependency | License | Status |
+|------------|---------|--------|
+| {package} | {license} | ✓ Acceptable / ✗ Review needed |
 
 ---
 
@@ -178,8 +222,13 @@ Check that secrets come from environment variables, not hardcoded values.
 
 ## Quality Check
 
-- [ ] Ran dependency audit with actual output captured?
-- [ ] Checked all OWASP categories against changed files?
-- [ ] Scanned for hardcoded secrets?
+Before writing SECURITY.md, verify ALL of the following:
+- [ ] Ran dependency audit with actual output captured (not claimed)?
+- [ ] Checked all OWASP A01-A10 categories against changed files?
+- [ ] Scanned for hardcoded secrets with actual Grep patterns?
 - [ ] Evaluated auth surface of new endpoints?
+- [ ] Checked AI-specific vulnerabilities (or confirmed N/A)?
+- [ ] Checked license compliance for new dependencies (or confirmed N/A)?
+- [ ] Every blocking issue has a specific file path and line number?
+- [ ] Verdict is APPROVED only if zero blocking issues?
 - [ ] SECURITY.md written with clear APPROVED/NEEDS_FIX verdict?

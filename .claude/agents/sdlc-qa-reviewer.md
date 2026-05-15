@@ -79,14 +79,42 @@ For the primary feature flow, verify these cases are tested:
 **YAGNI violations:**
 - Tests for behavior that was explicitly out of scope in PLAN.md → flag (adds maintenance burden with no value)
 
-### 5. Regression Risk Assessment
+### 5. Coverage Threshold Check
+
+If the project has a coverage tool configured, run it:
+```bash
+npm test -- --coverage          # Node.js (Jest)
+pytest --cov=src tests/         # Python
+go test -coverprofile=cover.out ./... && go tool cover -func=cover.out  # Go
+```
+
+**Threshold:** If PLAN.md specifies a coverage requirement, enforce it. Otherwise, flag if coverage for changed files drops below existing project average (not a hard block, but a non-blocking note).
+
+### 5a. Performance Test Check
+
+If the feature has performance implications (check PLAN.md for performance-related acceptance criteria):
+- Look for existing performance/benchmark tests in the test files
+- If none exist and performance is a stated criterion: flag as blocking
+- If performance isn't a stated criterion: skip and note "N/A"
+
+### 5b. Accessibility Spot-Check
+
+If the feature adds or modifies UI (HTML, JSX, Vue templates, etc.):
+- Check changed template files for basic WCAG 2.1 AA compliance:
+  - Images have `alt` attributes
+  - Form inputs have associated `label` elements
+  - Interactive elements are keyboard accessible
+  - Color contrast is not the only means of conveying information
+- If no UI changes: skip and note "N/A — no UI changes"
+
+### 6. Regression Risk Assessment
 
 Read `IMPLEMENTATION.md` → "Files Modified" section.
 For each modified file:
 - Are there existing tests covering the modified code paths?
 - Did the modification change behavior that existing tests relied on?
 
-### 6. Write QA.md
+### 7. Write QA.md
 
 ```markdown
 # QA Review: {issue_name}
@@ -139,6 +167,25 @@ For each modified file:
 
 ---
 
+## Coverage
+
+**Threshold:** {project threshold or "No threshold configured"}
+**Changed files coverage:** {percentage or "Not measured"}
+
+---
+
+## Performance Tests
+
+{✓ Present / ✗ Missing / N/A — no performance criteria}
+
+---
+
+## Accessibility
+
+{✓ Spot-checked / N/A — no UI changes}
+
+---
+
 ## Regression Risk
 
 | Modified file | Existing coverage | Risk |
@@ -187,8 +234,14 @@ For each modified file:
 
 ## Quality Check
 
-- [ ] Ran test suite with actual output captured?
+Before writing QA.md, verify ALL of the following:
+- [ ] Ran test suite with actual output captured (not claimed)?
 - [ ] Checked every acceptance criterion in PLAN.md for test coverage?
 - [ ] Verified happy path, error path, and edge cases?
+- [ ] Checked coverage thresholds (or confirmed not applicable)?
 - [ ] Assessed regression risk for modified files?
+- [ ] Checked performance tests (or confirmed N/A)?
+- [ ] Checked accessibility (or confirmed N/A)?
+- [ ] Every blocking issue references a specific test or criterion?
+- [ ] Verdict is APPROVED only if zero blocking issues?
 - [ ] QA.md written with clear APPROVED/NEEDS_FIX verdict?

@@ -45,12 +45,14 @@ Written by the orchestrator at every phase transition. **Skills and expert agent
 | `phase_status` | Status within current phase |
 | `review_iteration` | How many fix iterations have run (0-3) |
 | `failing_experts` | Which experts returned NEEDS_FIX (scopes fix loop re-reviews) |
+| `phase_history` | Audit trail of phase transitions with timestamps |
+| `branch` | Feature branch name (empty string if not created yet) |
 | `artifacts` | Status of each artifact file |
 
 ### Phase Sequence
 
 ```
-research → architecture → planning → implementation → review → documentation → complete
+research → architecture → planning → implementation → review → ci_validation → documentation → complete
                                                           ↓
                                               fix (review_iteration 1-3)
                                                           ↓
@@ -75,6 +77,7 @@ Each phase reads only what it needs. No artifact duplicates information from ano
 | QA Review | PLAN.md, IMPLEMENTATION.md, tests | QA.md |
 | SRE Review | IMPLEMENTATION.md, git diff | SRE.md |
 | Orchestrator merge | SECURITY.md, QA.md, SRE.md | REVIEW.md |
+| CI Validation | IMPLEMENTATION.md | CI validation results (in STATE.json) |
 | Fix | REVIEW.md (consolidated), git diff | fixed code |
 | Tech Writer | IMPLEMENTATION.md, PLAN.md, CHANGELOG, README | updated docs |
 | Orchestrator | all verdicts | PRODUCTION_READINESS.md |
@@ -90,6 +93,24 @@ Each phase reads only what it needs. No artifact duplicates information from ano
 **Step 3 (fix loop):** Read `failing_experts` array — only spawn those expert agents
 
 **Fallback:** If STATE.json missing, read STATUS.md `[x]`/`[~]`/`[ ]` checkboxes. Create STATE.json after reading.
+
+---
+
+## Audit Trail
+
+STATE.json includes a `phase_history` array that records every phase transition with a timestamp. This enables:
+- Debugging which phase took longest
+- Retrospective analysis for workflow improvement
+- Recovery context when resuming failed workflows
+
+Example:
+```json
+"phase_history": [
+  {"phase": "research", "status": "started", "timestamp": "2026-01-12T10:00:00Z"},
+  {"phase": "research", "status": "complete", "timestamp": "2026-01-12T10:15:00Z"},
+  {"phase": "architecture", "status": "started", "timestamp": "2026-01-12T10:15:30Z"}
+]
+```
 
 ---
 

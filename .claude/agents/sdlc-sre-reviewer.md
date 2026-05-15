@@ -5,6 +5,7 @@ model: claude-sonnet-4-6
 tools:
   - Read
   - Write
+  - Edit
   - Bash
   - Glob
   - Grep
@@ -75,7 +76,32 @@ Read the changed code files and verify:
 - [ ] Secrets use proper secret management (env vars, vault) not hardcoded values
 - [ ] Config validation happens at startup, not at first use
 
-### 5. Rollback Plan
+### 5a. Container/Deployment Check
+
+If the project uses Docker, Kubernetes, or similar deployment:
+- Check Dockerfile or docker-compose.yml for changes
+- Verify resource limits are set (memory, CPU)
+- Check health probes (liveness/readiness) exist for new endpoints
+- Verify no hardcoded localhost or internal IPs in config
+
+If no container/deployment changes: skip and note "N/A — no deployment changes."
+
+### 5b. SLO Definition
+
+If new operational surface was added:
+- Define a baseline SLO for the new feature (e.g., 99.9% availability, p99 latency < 200ms)
+- This is non-blocking (aspirational) but should be documented for future measurement
+
+### 5c. Infrastructure-as-Code Review
+
+If the project uses Terraform, Pulumi, CloudFormation, or similar:
+- Check for IaC changes in the diff
+- Verify no hardcoded secrets in IaC templates
+- Verify no overly permissive IAM policies
+
+If no IaC changes: skip and note "N/A — no IaC changes."
+
+### 6. Rollback Plan
 
 For every change, determine rollback complexity:
 - **Low:** Feature can be disabled by reverting the deploy (no data migration)
@@ -208,10 +234,16 @@ If High, a rollback plan is mandatory.
 
 ## Quality Check
 
+Before writing SRE.md, verify ALL of the following:
 - [ ] Assessed what new operational surface was added?
 - [ ] Checked logging for errors and absence of sensitive data?
 - [ ] Verified error handling for external dependencies?
 - [ ] Documented all new environment variables?
+- [ ] Checked container/deployment config (or confirmed N/A)?
+- [ ] Considered SLO definition for new surface (or confirmed N/A)?
+- [ ] Reviewed IaC changes (or confirmed N/A)?
 - [ ] Determined rollback complexity and plan?
 - [ ] Written runbook only if new operational surface exists?
+- [ ] Every blocking issue references a specific code location or config?
+- [ ] Verdict is APPROVED only if zero blocking issues?
 - [ ] SRE.md written with clear APPROVED/NEEDS_FIX verdict?

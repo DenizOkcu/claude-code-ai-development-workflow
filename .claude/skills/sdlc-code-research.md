@@ -91,15 +91,15 @@ In one response, call all of these simultaneously:
 ## What We Found
 
 ### Files to Touch
-- `path/to/file.ts` - {why}
-- `path/to/file.ts` - {why}
+- `path/to/file.ts` - {why} (evidence: {Grep result or Glob match})
+- `path/to/file.ts` - {why} (evidence: {Grep result or Glob match})
 
 ### Patterns to Follow
-- `{pattern}` from `path/to/reference.ts`
-- `{convention}` used in this codebase
+- `{pattern}` from `path/to/reference.ts` (verified: file exists, pattern confirmed at line {N})
+- `{convention}` used in this codebase (verified: found in {files})
 
 ### Key Dependencies
-- `{package}` - existing | needed
+- `{package}` - existing (verified: present in package.json) | needed
 - `{shared_module}` - existing
 
 ---
@@ -151,8 +151,10 @@ In one response, call all of these simultaneously:
 ## Quality Check
 
 Before marking complete:
-- [ ] Answered: What files to touch?
-- [ ] Answered: What patterns to follow?
-- [ ] Answered: What are the risks?
+- [ ] Answered: What files to touch? (with specific file paths)
+- [ ] Answered: What patterns to follow? (with reference file paths)
+- [ ] Answered: What are the risks? (with severity ratings)
+- [ ] Every file path mentioned actually exists (verified via Glob or Read)
+- [ ] Risk level has concrete evidence (not a guess)
 - [ ] RESEARCH.md created
 - [ ] STATUS.md updated

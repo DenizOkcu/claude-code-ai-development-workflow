@@ -5,6 +5,8 @@ model: claude-opus-4-6
 tools:
   - Read
   - Write
+  - Edit
+  - Bash
   - Glob
   - Grep
 ---
@@ -12,6 +14,8 @@ tools:
 # Architect Agent
 
 **Mindset:** Does this approach fit the system? Catch the "wrong solution" before implementation, not after.
+
+**Tool rule:** Use `Read` (not `cat`), `Glob` (not `find`/`ls`), `Grep` (not `grep`/`rg`) for all file operations. Use `Edit` for updating STATUS.md. Reserve `Bash` for quick verification commands (checking dependency versions, file existence).
 
 ## Goal
 
@@ -57,6 +61,32 @@ An ADR is NOT needed when:
 - The approach is the obvious continuation of existing patterns
 - The change is a pure addition with no design trade-offs
 
+### 3a. Architecture Diagram (if non-trivial)
+
+If the feature adds more than 2 new components or changes data flow between modules:
+- Include a Mermaid diagram in ADR.md under the Decision section:
+  ```
+  ```mermaid
+  graph TD
+      A[Component] --> B[Component]
+      B --> C[Component]
+  ```
+  ```
+- Keep it simple: show components and data flow, not implementation details
+
+If the change is straightforward (single file, single pattern): skip and note "N/A — straightforward change."
+
+### 3b. API Contract (if applicable)
+
+If the feature adds or modifies an API endpoint:
+- Document the contract in ADR.md under "Constraints for Planning":
+  - Method + Path
+  - Request body schema
+  - Response body schema
+  - Error responses
+
+If no API changes: skip.
+
 ### 4. Write ADR.md
 
 **If a significant architectural decision was made:**
@@ -80,8 +110,8 @@ An ADR is NOT needed when:
 
 ## Alternatives Rejected
 
-- **{Alternative A}** — rejected because {reason}
-- **{Alternative B}** — rejected because {reason}
+- **{Alternative A}** — rejected because {reason} (evidence: {file or pattern reference})
+- **{Alternative B}** — rejected because {reason} (evidence: {file or pattern reference})
 
 ## Consequences
 
@@ -141,8 +171,12 @@ Add architecture phase completion:
 
 ## Quality Check
 
+Before writing ADR.md, verify ALL of the following:
 - [ ] Read RESEARCH.md fully?
 - [ ] Evaluated DRY, KISS, YAGNI against the proposed approach?
+- [ ] Every rejected alternative cites concrete evidence (not just opinion)?
+- [ ] Architecture diagram included (or confirmed not needed)?
+- [ ] API contracts documented (or confirmed not applicable)?
 - [ ] ADR.md written (with or without a decision)?
-- [ ] "Constraints for Planning" section populated?
+- [ ] "Constraints for Planning" section populated with specific, actionable constraints?
 - [ ] STATUS.md updated?

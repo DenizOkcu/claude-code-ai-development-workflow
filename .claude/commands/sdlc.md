@@ -18,7 +18,7 @@ Parse user input and invoke the SDLC Orchestrator Agent. **Contain NO workflow l
 ## Command Syntax
 
 ```
-/sdlc <issue-name> [description] [--resume | --plan | --implement | --review]
+/sdlc <issue-name> [description] [--resume | --plan | --implement | --review | --status]
 ```
 
 ## Arguments
@@ -32,6 +32,7 @@ Parse user input and invoke the SDLC Orchestrator Agent. **Contain NO workflow l
 - `--plan`: Start from Planning phase (requires RESEARCH.md)
 - `--implement`: Start from Implementation (requires PLAN.md)
 - `--review`: Start from Review (requires IMPLEMENTATION.md)
+- `--status`: Show current workflow state without starting or resuming
 
 ## Input Validation
 
@@ -52,6 +53,26 @@ Parse user input and invoke the SDLC Orchestrator Agent. **Contain NO workflow l
 - Max 1000 characters
 - HTML stripped
 - Shell metacharacters escaped
+
+## Status Flag Handling
+
+If `--status` is passed:
+1. Read `docs/{issue-name}/STATE.json`
+2. If STATE.json exists, present:
+   ```
+   📊 Status: {issue-name}
+
+   Phase: {current_phase}
+   Risk: {risk_level}
+   Branch: {branch}
+   Review iterations: {review_iteration}/3
+
+   Artifacts:
+   - {artifact}: {status}
+   ...
+   ```
+3. If STATE.json doesn't exist: `❌ No workflow found for "{issue-name}"`
+4. Do NOT invoke the orchestrator agent. Return immediately.
 
 ## Agent Invocation
 
